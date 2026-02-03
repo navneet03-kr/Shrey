@@ -1,0 +1,445 @@
+<!doctype doctype>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valentine Proposal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(5deg); }
+    }
+    
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes confetti {
+      0% { transform: translateY(-100%) rotate(0deg); }
+      100% { transform: translateY(100%) rotate(360deg); }
+    }
+    
+    @keyframes roseFloat {
+      0% { transform: translateY(-10%) rotate(0deg); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: translateY(100%) rotate(180deg); opacity: 0; }
+    }
+    
+    .floating { animation: float 3s ease-in-out infinite; }
+    .heartbeat { animation: heartbeat 1.5s ease-in-out infinite; }
+    .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    .slide-up { animation: slideUp 0.6s ease-out forwards; }
+    
+    .heart {
+      width: 30px;
+      height: 30px;
+      position: absolute;
+      opacity: 0.7;
+    }
+    
+    .heart-small { width: 20px; height: 20px; }
+    .heart-large { width: 50px; height: 50px; }
+    
+    .teddy {
+      position: absolute;
+      font-size: 40px;
+      opacity: 0.5;
+    }
+    
+    .rose {
+      position: absolute;
+      font-size: 35px;
+      opacity: 0.6;
+    }
+    
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      opacity: 0.8;
+      animation: confetti 3s linear infinite;
+    }
+    
+    .floating-rose {
+      position: fixed;
+      font-size: 40px;
+      animation: roseFloat 4s linear infinite;
+    }
+    
+    .letter-paper {
+      background: linear-gradient(to bottom, #fef9f3 0%, #fef3e8 100%);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full overflow-auto"></div>
+  <script>
+    const defaultConfig = {
+      background_color: "#ffc0cb",
+      primary_color: "#ff1744",
+      text_color: "#4a0e4e",
+      button_yes_color: "#ff1744",
+      button_no_color: "#9e9e9e",
+      girlfriend_name: "Shreya",
+      sender_name: "Navneet",
+      letter_greeting: "My Dearest Shreya,",
+      letter_content: "I was sitting here thinking about you, and my heart just felt so full that I needed to write this down. Sometimes I don't say it enough, but I am so incredibly grateful for you. You are not only my beautiful girlfriend, but you are also my best friend, my rock, and the brightest part of my day. Every time I see you, you make my day wholesome, and your smile never fails to captivate my heart. I absolutely love your kindness, your thoughtfulness, and the way you bring so much joy into my life. The world feels a little brighter whenever I am around you. Thank you for being you, for supporting me, and for sharing your life with me. I treasure the memories we've made and cannot wait for all the adventures we have ahead. You mean the world to me. I love you more than words can say.",
+      letter_closing: "Yours forever,",
+      font_family: "Georgia",
+      font_size: 16
+    };
+    
+    let currentView = 'question';
+    let noButtonPosition = { x: 50, y: 50 };
+    
+    const hearts = [];
+    const teddies = [];
+    const roses = [];
+    
+    for (let i = 0; i < 30; i++) {
+      hearts.push({
+        x: Math.random() * 100,
+        y: Math.random() * 100,
+        size: Math.random() > 0.7 ? 'large' : (Math.random() > 0.5 ? 'medium' : 'small'),
+        delay: Math.random() * 3
+      });
+    }
+    
+    for (let i = 0; i < 8; i++) {
+      teddies.push({
+        x: Math.random() * 95,
+        y: Math.random() * 95,
+        delay: Math.random() * 3
+      });
+    }
+    
+    for (let i = 0; i < 10; i++) {
+      roses.push({
+        x: Math.random() * 95,
+        y: Math.random() * 95,
+        delay: Math.random() * 3
+      });
+    }
+    
+    function moveNoButton() {
+      const newX = Math.random() * 70 + 10;
+      const newY = Math.random() * 60 + 20;
+      noButtonPosition = { x: newX, y: newY };
+      renderUI();
+    }
+    
+    async function handleYesClick() {
+      const saveButton = document.getElementById('yes-button');
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Saving...';
+      }
+      
+      const result = await window.dataSdk.create({
+        response: 'yes',
+        timestamp: new Date().toISOString()
+      });
+      
+      if (result.isOk) {
+        currentView = 'yes';
+        renderUI();
+      } else {
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.textContent = 'YES! ❤️';
+        }
+        showErrorMessage('Could not save response. Please try again.');
+      }
+    }
+    
+    async function handleNoClick() {
+      const saveButton = document.getElementById('no-button');
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Saving...';
+      }
+      
+      const result = await window.dataSdk.create({
+        response: 'no',
+        timestamp: new Date().toISOString()
+      });
+      
+      if (result.isOk) {
+        currentView = 'no';
+        renderUI();
+      } else {
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.textContent = 'No';
+        }
+        showErrorMessage('Could not save response. Please try again.');
+      }
+    }
+    
+    function showErrorMessage(message) {
+      const errorDiv = document.createElement('div');
+      errorDiv.textContent = message;
+      errorDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ff5252;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        z-index: 10000;
+        animation: slideUp 0.3s ease-out;
+      `;
+      document.body.appendChild(errorDiv);
+      setTimeout(() => errorDiv.remove(), 3000);
+    }
+    
+    function renderUI() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const app = document.getElementById('app');
+      
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const buttonYesColor = config.button_yes_color || defaultConfig.button_yes_color;
+      const buttonNoColor = config.button_no_color || defaultConfig.button_no_color;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontSize = config.font_size || defaultConfig.font_size;
+      const fontStack = `${customFont}, Georgia, serif`;
+      
+      const girlfriendName = config.girlfriend_name || defaultConfig.girlfriend_name;
+      const senderName = config.sender_name || defaultConfig.sender_name;
+      const letterGreeting = config.letter_greeting || defaultConfig.letter_greeting;
+      const letterContent = config.letter_content || defaultConfig.letter_content;
+      const letterClosing = config.letter_closing || defaultConfig.letter_closing;
+      
+      if (currentView === 'question') {
+        app.innerHTML = `
+          <div class="w-full h-full relative overflow-hidden" style="background: ${backgroundColor}; font-family: ${fontStack};">
+            ${hearts.map((heart, i) => `
+              <div class="heart ${heart.size === 'large' ? 'heart-large' : heart.size === 'small' ? 'heart-small' : ''} floating" 
+                   style="left: ${heart.x}%; top: ${heart.y}%; animation-delay: ${heart.delay}s;">
+                ❤️
+              </div>
+            `).join('')}
+            
+            ${teddies.map((teddy, i) => `
+              <div class="teddy floating" style="left: ${teddy.x}%; top: ${teddy.y}%; animation-delay: ${teddy.delay}s;">
+                🧸
+              </div>
+            `).join('')}
+            
+            ${roses.map((rose, i) => `
+              <div class="rose floating" style="left: ${rose.x}%; top: ${rose.y}%; animation-delay: ${rose.delay}s;">
+                🌹
+              </div>
+            `).join('')}
+            
+            <div class="relative z-10 flex flex-col items-center justify-center h-full px-8">
+              <div class="text-center mb-12 fade-in">
+                <h1 style="font-size: ${baseFontSize * 2}px; color: ${textColor}; font-weight: bold; margin-bottom: 20px; font-family: ${fontStack};">
+                  Dear ${girlfriendName} 💕
+                </h1>
+                <div class="heartbeat inline-block" style="font-size: ${baseFontSize * 4}px; margin: 30px 0;">
+                  💖
+                </div>
+                <h2 style="font-size: ${baseFontSize * 1.75}px; color: ${primaryColor}; font-weight: bold; margin-top: 20px; font-family: ${fontStack};">
+                  Will You Be My Valentine?
+                </h2>
+              </div>
+              
+              <div class="relative w-full max-w-md" style="height: 200px;">
+                <button id="yes-button" 
+                        style="position: absolute; left: 25%; transform: translateX(-50%); top: 50%; background: ${buttonYesColor}; color: white; font-size: ${baseFontSize * 1.25}px; padding: 16px 48px; border-radius: 12px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(255,23,68,0.3); font-weight: bold; transition: all 0.3s; font-family: ${fontStack};"
+                        onmouseover="this.style.transform='translateX(-50%) scale(1.1)'; this.style.boxShadow='0 6px 20px rgba(255,23,68,0.4)';"
+                        onmouseout="this.style.transform='translateX(-50%) scale(1)'; this.style.boxShadow='0 4px 15px rgba(255,23,68,0.3)';">
+                  YES! ❤️
+                </button>
+                
+                <button id="no-button"
+                        style="position: absolute; left: ${noButtonPosition.x}%; top: ${noButtonPosition.y}%; transform: translate(-50%, -50%); background: ${buttonNoColor}; color: white; font-size: ${baseFontSize * 1.25}px; padding: 16px 48px; border-radius: 12px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-weight: bold; transition: all 0.3s; font-family: ${fontStack};"
+                        onmouseover="this.style.transform='translate(-50%, -50%) scale(1.05)';"
+                        onmouseout="this.style.transform='translate(-50%, -50%) scale(1)';">
+                  No
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('yes-button').addEventListener('click', handleYesClick);
+        document.getElementById('no-button').addEventListener('mouseenter', moveNoButton);
+        
+      } else if (currentView === 'yes') {
+        app.innerHTML = `
+          <div class="w-full h-full relative overflow-hidden" style="background: ${backgroundColor}; font-family: ${fontStack};">
+            ${Array.from({length: 50}, (_, i) => `
+              <div class="confetti-piece" style="left: ${Math.random() * 100}%; background: ${['#ff1744', '#ff4081', '#ffc107', '#ff5722', '#e91e63'][Math.floor(Math.random() * 5)]}; animation-delay: ${Math.random() * 2}s; top: -20px;"></div>
+            `).join('')}
+            
+            ${Array.from({length: 15}, (_, i) => `
+              <div class="floating-rose" style="left: ${Math.random() * 100}%; animation-delay: ${Math.random() * 2}s;">🌹</div>
+            `).join('')}
+            
+            <div class="relative z-10 flex flex-col items-center justify-center h-full px-8">
+              <div class="heartbeat mb-8" style="font-size: ${baseFontSize * 5}px;">
+                💕
+              </div>
+              
+              <div class="letter-paper slide-up max-w-2xl w-full p-8 rounded-lg" style="max-height: 80%; overflow-y: auto;">
+                <div style="color: ${textColor}; font-family: ${fontStack};">
+                  <p style="font-size: ${baseFontSize * 1.25}px; margin-bottom: 24px; font-style: italic;">
+                    ${letterGreeting}
+                  </p>
+                  
+                  <p style="font-size: ${baseFontSize}px; line-height: 1.8; margin-bottom: 32px; white-space: pre-wrap;">
+${letterContent}
+                  </p>
+                  
+                  <div style="margin-top: 40px;">
+                    <p style="font-size: ${baseFontSize * 1.1}px; font-style: italic; margin-bottom: 8px;">
+                      ${letterClosing}
+                    </p>
+                    <p style="font-size: ${baseFontSize * 1.25}px; font-weight: bold; color: ${primaryColor};">
+                      ${senderName}
+                    </p>
+                  </div>
+                  
+                  <div style="text-align: center; margin-top: 32px; font-size: ${baseFontSize * 2}px;">
+                    💝💖💕
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+      } else if (currentView === 'no') {
+        app.innerHTML = `
+          <div class="w-full h-full relative flex items-center justify-center" style="background: ${backgroundColor}; font-family: ${fontStack};">
+            <div class="text-center fade-in">
+              <div style="font-size: ${baseFontSize * 6}px; margin-bottom: 30px;">
+                🧸💔
+              </div>
+              <h2 style="font-size: ${baseFontSize * 2}px; color: ${textColor}; font-weight: bold; margin-bottom: 20px; font-family: ${fontStack};">
+                Oh no...
+              </h2>
+              <p style="font-size: ${baseFontSize * 1.25}px; color: ${textColor}; font-family: ${fontStack};">
+                The teddy bear is crying... 😢
+              </p>
+            </div>
+          </div>
+        `;
+      }
+    }
+    
+    const dataHandler = {
+      onDataChanged(data) {
+        // Write-only application - no need to display stored data
+      }
+    };
+    
+    async function initializeApp() {
+      const dataSdkResult = await window.dataSdk.init(dataHandler);
+      if (!dataSdkResult.isOk) {
+        console.error('Failed to initialize data SDK');
+      }
+      
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            renderUI();
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  config.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (value) => {
+                  config.primary_color = value;
+                  window.elementSdk.setConfig({ primary_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.button_yes_color || defaultConfig.button_yes_color,
+                set: (value) => {
+                  config.button_yes_color = value;
+                  window.elementSdk.setConfig({ button_yes_color: value });
+                }
+              },
+              {
+                get: () => config.button_no_color || defaultConfig.button_no_color,
+                set: (value) => {
+                  config.button_no_color = value;
+                  window.elementSdk.setConfig({ button_no_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (value) => {
+                config.font_family = value;
+                window.elementSdk.setConfig({ font_family: value });
+              }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (value) => {
+                config.font_size = value;
+                window.elementSdk.setConfig({ font_size: value });
+              }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['girlfriend_name', config.girlfriend_name || defaultConfig.girlfriend_name],
+            ['sender_name', config.sender_name || defaultConfig.sender_name],
+            ['letter_greeting', config.letter_greeting || defaultConfig.letter_greeting],
+            ['letter_content', config.letter_content || defaultConfig.letter_content],
+            ['letter_closing', config.letter_closing || defaultConfig.letter_closing]
+          ])
+        });
+      }
+      
+      renderUI();
+    }
+    
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c837f67c1dd7a0a',t:'MTc3MDEzODE2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
